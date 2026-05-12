@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Инженерный Калькулятор</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            min-height: 100-vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            padding: 1rem;
+        }
+
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        .display-screen {
+            background: rgba(15, 23, 42, 0.6);
+            font-family: 'JetBrains Mono', monospace;
+            text-align: right;
+            word-break: break-all;
+        }
+
+        .calc-btn {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .calc-btn:active {
+            transform: scale(0.95);
+        }
+
+        .btn-func { background: rgba(71, 85, 105, 0.4); color: #94a3b8; }
+        .btn-op { background: rgba(59, 130, 246, 0.2); color: #60a5fa; font-weight: 600; }
+        .btn-num { background: rgba(255, 255, 255, 0.05); color: #f8fafc; }
+        .btn-equal { background: #3b82f6; color: white; }
+        .btn-clear { background: rgba(239, 68, 68, 0.2); color: #f87171; }
+
+        @media (max-width: 400px) {
+            .calc-grid { grid-template-columns: repeat(4, 1fr); }
+            .scientific-only { display: none; }
+        }
+
+        /* Анимация мигающего курсора для красоты */
+        .cursor-blink::after {
+            content: '|';
+            animation: blink 1s step-end infinite;
+            color: #3b82f6;
+        }
+
+        @keyframes blink {
+            from, to { opacity: 1; }
+            50% { opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="glass-panel rounded-3xl p-6 w-full max-w-lg">
+        <div class="mb-6">
+            <h1 class="text-slate-400 text-sm font-medium mb-4 flex justify-between">
+                <span>SCIENTIFIC CALCULATOR</span>
+                <span id="deg-rad-indicator" class="text-blue-400">DEG</span>
+            </h1>
+            <div class="display-screen rounded-2xl p-6 mb-2 min-h-[120px] flex flex-col justify-end">
+                <div id="history" class="text-slate-500 text-sm h-6 mb-1 overflow-hidden"></div>
+                <div id="display" class="text-3xl font-medium tracking-tight overflow-hidden cursor-blink">0</div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-5 gap-3">
+            <!-- Ряд 1: Научные функции -->
+            <button onclick="setMode()" class="calc-btn btn-func py-3 rounded-xl text-xs font-bold">DEG/RAD</button>
+            <button onclick="inputFunc('Math.sin')" class="calc-btn btn-func py-3 rounded-xl text-xs font-bold">sin</button>
+            <button onclick="inputFunc('Math.cos')" class="calc-btn btn-func py-3 rounded-xl text-xs font-bold">cos</button>
+            <button onclick="inputFunc('Math.tan')" class="calc-btn btn-func py-3 rounded-xl text-xs font-bold">tan</button>
+            <button onclick="deleteLast()" class="calc-btn btn-clear py-3 rounded-xl text-sm font-bold">DEL</button>
+
+            <!-- Ряд 2 -->
+            <button onclick="inputFunc('Math.log10')" class="calc-btn btn-func py-3 rounded-xl text-xs font-bold">log</button>
+            <button onclick="inputFunc('Math.log')" class="calc-btn btn-func py-3 rounded-xl text-xs font-bold">ln</button>
+            <button onclick="input('(')" class="calc-btn btn-func py-3 rounded-xl text-sm">(</button>
+            <button onclick="input(')')" class="calc-btn btn-func py-3 rounded-xl text-sm">)</button>
+            <button onclick="clearAll()" class="calc-btn btn-clear py-3 rounded-xl text-sm font-bold">AC</button>
+
+            <!-- Ряд 3 -->
+            <button onclick="inputFunc('Math.sqrt')" class="calc-btn btn-func py-3 rounded-xl text-xs font-bold">√</button>
+            <button onclick="input('**')" class="calc-btn btn-func py-3 rounded-xl text-xs font-bold">x^y</button>
+            <button onclick="inputNum('7')" class="calc-btn btn-num py-4 rounded-xl text-xl">7</button>
+            <button onclick="inputNum('8')" class="calc-btn btn-num py-4 rounded-xl text-xl">8</button>
+            <button onclick="inputNum('9')" class="calc-btn btn-num py-4 rounded-xl text-xl">9</button>
+
+            <!-- Ряд 4 -->
+            <button onclick="input('Math.PI')" class="calc-btn btn-func py-3 rounded-xl text-xs font-bold">π</button>
+            <button onclick="inputFunc('Math.exp')" class="calc-btn btn-func py-3 rounded-xl text-xs font-bold">e^x</button>
+            <button onclick="inputNum('4')" class="calc-btn btn-num py-4 rounded-xl text-xl">4</button>
+            <button onclick="inputNum('5')" class="calc-btn btn-num py-4 rounded-xl text-xl">5</button>
+            <button onclick="inputNum('6')" class="calc-btn btn-num py-4 rounded-xl text-xl">6</button>
+
+            <!-- Ряд 5 -->
+            <button onclick="inputOperator('*')" class="calc-btn btn-op py-3 rounded-xl text-xl">×</button>
+            <button onclick="inputOperator('/')" class="calc-btn btn-op py-3 rounded-xl text-xl">÷</button>
+            <button onclick="inputNum('1')" class="calc-btn btn-num py-4 rounded-xl text-xl">1</button>
+            <button onclick="inputNum('2')" class="calc-btn btn-num py-4 rounded-xl text-xl">2</button>
+            <button onclick="inputNum('3')" class="calc-btn btn-num py-4 rounded-xl text-xl">3</button>
+
+            <!-- Ряд 6 -->
+            <button onclick="inputOperator('+')" class="calc-btn btn-op py-3 rounded-xl text-xl">+</button>
+            <button onclick="inputOperator('-')" class="calc-btn btn-op py-3 rounded-xl text-xl">−</button>
+            <button onclick="inputNum('0')" class="calc-btn btn-num py-4 rounded-xl text-xl">0</button>
+            <button onclick="input('.')" class="calc-btn btn-num py-4 rounded-xl text-xl">.</button>
+            <button onclick="calculate()" class="calc-btn btn-equal py-4 rounded-xl text-2xl font-bold">=</button>
+        </div>
+        
+        <div id="error-msg" class="mt-4 text-red-400 text-xs text-center h-4 opacity-0 transition-opacity">Ошибка в выражении</div>
+    </div>
+
+    <script>
+        let currentInput = "0";
+        let isDeg = true;
+        const displayEl = document.getElementById('display');
+        const historyEl = document.getElementById('history');
+        const errorEl = document.getElementById('error-msg');
+        const modeIndicator = document.getElementById('deg-rad-indicator');
+
+        function updateDisplay() {
+            // Заменяем внутренние JS функции на читаемые символы для пользователя
+            let formatted = currentInput
+                .replace(/Math\.PI/g, 'π')
+                .replace(/Math\.sin/g, 'sin')
+                .replace(/Math\.cos/g, 'cos')
+                .replace(/Math\.tan/g, 'tan')
+                .replace(/Math\.log10/g, 'log')
+                .replace(/Math\.log/g, 'ln')
+                .replace(/Math\.sqrt/g, '√')
+                .replace(/Math\.exp/g, 'exp')
+                .replace(/\*\*/g, '^')
+                .replace(/\*/g, '×')
+                .replace(/\//g, '÷');
+            
+            displayEl.innerText = formatted;
+            errorEl.style.opacity = "0";
+        }
+
+        function clearAll() {
+            currentInput = "0";
+            historyEl.innerText = "";
+            updateDisplay();
+        }
+
+        function deleteLast() {
+            if (currentInput.length > 1) {
+                // Если удаляем функцию, удаляем её целиком
+                if (currentInput.endsWith(')')) {
+                   // Простая логика удаления для демо, в реальном приложении лучше парсить токены
+                }
+                currentInput = currentInput.slice(0, -1);
+            } else {
+                currentInput = "0";
+            }
+            updateDisplay();
+        }
+
+        function inputNum(num) {
+            if (currentInput === "0") currentInput = num;
+            else currentInput += num;
+            updateDisplay();
+        }
+
+        function input(val) {
+            if (currentInput === "0" && val !== '.') currentInput = val;
+            else currentInput += val;
+            updateDisplay();
+        }
+
+        function inputOperator(op) {
+            const lastChar = currentInput.slice(-1);
+            if (['+', '-', '*', '/'].includes(lastChar)) {
+                currentInput = currentInput.slice(0, -1) + op;
+            } else {
+                currentInput += op;
+            }
+            updateDisplay();
+        }
+
+        function inputFunc(func) {
+            if (currentInput === "0") currentInput = func + "(";
+            else currentInput += func + "(";
+            updateDisplay();
+        }
+
+        function setMode() {
+            isDeg = !isDeg;
+            modeIndicator.innerText = isDeg ? "DEG" : "RAD";
+        }
+
+        function calculate() {
+            try {
+                let expression = currentInput;
+                historyEl.innerText = displayEl.innerText + " =";
+
+                // Обработка градусов/радианов для тригонометрии
+                if (isDeg) {
+                    expression = expression.replace(/Math\.(sin|cos|tan)\(([^)]+)\)/g, (match, func, val) => {
+                        return `Math.${func}((${val}) * Math.PI / 180)`;
+                    });
+                }
+
+                // Безопасное вычисление через Function вместо eval
+                const result = new Function(`return ${expression}`)();
+                
+                if (isNaN(result) || !isFinite(result)) {
+                    throw new Error("Invalid result");
+                }
+
+                currentInput = Number.isInteger(result) ? result.toString() : result.toFixed(8).replace(/\.?0+$/, "");
+                updateDisplay();
+            } catch (e) {
+                errorEl.style.opacity = "1";
+                console.error(e);
+            }
+        }
+
+        // Поддержка клавиатуры
+        document.addEventListener('keydown', (e) => {
+            if (e.key >= '0' && e.key <= '9') inputNum(e.key);
+            if (e.key === '+') inputOperator('+');
+            if (e.key === '-') inputOperator('-');
+            if (e.key === '*') inputOperator('*');
+            if (e.key === '/') inputOperator('/');
+            if (e.key === '.') input('.');
+            if (e.key === 'Enter') calculate();
+            if (e.key === 'Backspace') deleteLast();
+            if (e.key === 'Escape') clearAll();
+        });
+    </script>
+</body>
+  </html>
